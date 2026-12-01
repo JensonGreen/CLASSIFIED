@@ -1,0 +1,534 @@
+<title>Patapim Breach Dossier</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout concept: a locked terminal gate that opens onto a single-column field report,
+   stamped and redacted, with an author-link status bar that keeps counting after he stops typing. */
+:root {
+  --ink: #060809;
+  --panel: #0b1011;
+  --line: #1c2927;
+  --phos: #b9c9b3;
+  --phos-hi: #d9ead2;
+  --dim: #6c7b6e;
+  --red: #e5361f;
+  --red-deep: #6e1a10;
+  --amber: #d9a53f;
+  --display: "Chakra Petch", "Arial Narrow", Impact, sans-serif;
+  --mono: "IBM Plex Mono", "Courier New", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--phos);
+  font-family: var(--mono);
+  font-size: 14.5px;
+  line-height: 1.65;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+}
+body::before {
+  content: "";
+  position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  background: var(--ink); z-index: 50;
+}
+body::after {
+  content: "";
+  position: fixed; inset: 0; pointer-events: none; z-index: 40;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.22) 3px);
+}
+::selection { background: var(--red); color: #fff; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+
+/* ---------- GATE ---------- */
+#gate {
+  min-height: calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; justify-content: center;
+  padding-block: 24px;
+}
+.gate-box {
+  width: 100%; max-width: 520px; min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 22px clamp(16px, 5vw, 28px) 26px;
+  position: relative;
+}
+.gate-bar {
+  font-family: var(--display); font-weight: 700; letter-spacing: .18em;
+  font-size: 12px; color: var(--ink); background: var(--red);
+  margin: -22px calc(-1 * clamp(16px, 5vw, 28px)) 20px;
+  padding: 6px clamp(16px, 5vw, 28px);
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.gate-title {
+  font-family: var(--display); font-weight: 700; font-size: clamp(22px, 7vw, 30px);
+  letter-spacing: .08em; margin: 0 0 4px; color: var(--phos-hi); text-wrap: balance;
+}
+.gate-sub { color: var(--dim); margin: 0 0 18px; font-size: 12.5px; }
+.gate-meta { font-size: 12px; color: var(--dim); border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 18px; display: grid; gap: 2px; }
+.gate-meta b { color: var(--phos); font-weight: 500; }
+label.prompt { display: block; font-size: 12px; letter-spacing: .14em; color: var(--amber); margin-bottom: 6px; }
+.field { display: flex; gap: 8px; flex-wrap: wrap; }
+.field input {
+  flex: 1 1 180px; min-width: 0;
+  background: var(--ink); color: var(--phos-hi);
+  border: 1px solid var(--dim); border-radius: 0;
+  font: inherit; font-size: 16px; letter-spacing: .12em;
+  padding: 10px 12px;
+}
+.field input:focus { border-color: var(--amber); outline: none; box-shadow: 0 0 0 1px var(--amber); }
+.field button {
+  background: transparent; color: var(--red); border: 1px solid var(--red); border-radius: 0;
+  font-family: var(--display); font-weight: 700; letter-spacing: .16em; font-size: 13px;
+  padding: 10px 16px; cursor: pointer;
+}
+.field button:hover { background: var(--red); color: var(--ink); }
+#gate-msg { min-height: 3.4em; margin: 12px 0 0; font-size: 12.5px; color: var(--red); }
+.shake { animation: shake .35s; }
+@keyframes shake { 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+
+#boot { display: none; min-height: 60svh; padding-block: 40px; max-width: 640px; margin: 0 auto; }
+#boot p { margin: 0 0 4px; color: var(--phos); font-size: 13px; }
+#boot .ok { color: #8fc98a; }
+#boot .warn { color: var(--amber); }
+#boot .bad { color: var(--red); }
+
+/* ---------- DOCUMENT ---------- */
+#doc { display: none; max-width: 780px; margin: 0 auto; padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); }
+.topbanner {
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding: 7px max(16px, env(safe-area-inset-right, 0px)) 7px max(16px, env(safe-area-inset-left, 0px));
+  background: var(--red); color: var(--ink);
+  font-family: var(--display); font-weight: 700; letter-spacing: .2em; font-size: 12px; text-align: center;
+  text-wrap: balance;
+}
+.head { padding-top: 28px; display: grid; gap: 18px; }
+.agency { color: var(--dim); font-size: 11.5px; letter-spacing: .22em; margin: 0; }
+h1.title {
+  font-family: var(--display); font-weight: 700; margin: 0;
+  font-size: clamp(30px, 9vw, 52px); line-height: 1.02; letter-spacing: .04em; color: var(--phos-hi);
+  text-wrap: balance; position: relative; text-transform: uppercase;
+}
+h1.title .sub { display: block; font-size: .42em; letter-spacing: .3em; color: var(--red); margin-top: 10px; font-weight: 500; }
+.glitch { position: relative; }
+.glitch::before, .glitch::after {
+  content: attr(data-text); position: absolute; left: 0; top: 0; width: 100%; overflow: hidden; pointer-events: none;
+}
+.glitch::before { color: var(--red); clip-path: inset(0 0 100% 0); }
+.glitch::after { color: #7fd0c8; clip-path: inset(0 0 100% 0); }
+.glitch.on::before { animation: gl1 .4s steps(2) 1; }
+.glitch.on::after { animation: gl2 .4s steps(2) 1; }
+@keyframes gl1 { 0% { clip-path: inset(10% 0 60% 0); transform: translateX(-3px); } 50% { clip-path: inset(55% 0 20% 0); transform: translateX(3px); } 100% { clip-path: inset(0 0 100% 0); transform: none; } }
+@keyframes gl2 { 0% { clip-path: inset(60% 0 10% 0); transform: translateX(3px); } 50% { clip-path: inset(15% 0 60% 0); transform: translateX(-3px); } 100% { clip-path: inset(0 0 100% 0); transform: none; } }
+
+.stamps { display: flex; gap: 12px 16px; flex-wrap: wrap; align-items: center; }
+.stamp {
+  font-family: var(--display); font-weight: 700; letter-spacing: .18em; font-size: 15px;
+  color: var(--red); border: 3px solid var(--red); padding: 4px 12px; transform: rotate(-2.5deg);
+  opacity: .92; text-transform: uppercase;
+}
+.stamp.b { transform: rotate(1.5deg); font-size: 13px; color: var(--amber); border-color: var(--amber); }
+
+dl.meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 18px; margin: 0; border: 1px solid var(--line); background: var(--panel); padding: 14px 16px; font-size: 13px; }
+dl.meta dt { color: var(--dim); letter-spacing: .1em; }
+dl.meta dd { margin: 0; color: var(--phos-hi); overflow-wrap: anywhere; }
+dl.meta dd.hot { color: var(--red); }
+
+.threat { border: 1px solid var(--red-deep); padding: 12px 16px; display: grid; gap: 8px; background: rgba(229,54,31,.05); }
+.threat .row { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12.5px; letter-spacing: .1em; }
+.threat .row b { color: var(--red); font-weight: 600; }
+.meter { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.meter i { height: 10px; background: var(--red-deep); display: block; }
+.meter i.l { background: var(--red); }
+.meter i.f { background: var(--red); animation: flick 1.7s steps(1) infinite; }
+@keyframes flick { 0%,100% { opacity: .15; } 30% { opacity: 1; } 34% { opacity: .15; } 70% { opacity: .9; } 74% { opacity: .2; } }
+
+.sec { margin-top: 52px; }
+.sec-label {
+  display: flex; align-items: center; gap: 12px; color: var(--red);
+  font-family: var(--display); font-weight: 700; letter-spacing: .2em; font-size: 12.5px; margin: 0 0 6px;
+}
+.sec-label::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+h2 { font-family: var(--display); font-weight: 700; font-size: clamp(20px, 5.5vw, 26px); letter-spacing: .06em; color: var(--phos-hi); margin: 0 0 18px; text-transform: uppercase; text-wrap: balance; }
+
+p.p { margin: 0 0 18px; max-width: 68ch; text-wrap: pretty; }
+.c { color: var(--amber); font-weight: 600; text-shadow: 0 0 8px rgba(217,165,63,.35); }
+.entry { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 26px; }
+.entry:first-of-type { margin-top: 0; }
+.ts { font-size: 11.5px; letter-spacing: .12em; color: var(--amber); margin-bottom: 4px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.ts span:last-child { color: var(--dim); }
+.u2 p.p { color: #c4d3bd; }
+.u3 p.p { color: #e0d2c0; }
+.u4 p.p { color: #f0d6c4; }
+.tremor { animation: tremor 2.6s ease-in-out infinite; }
+@keyframes tremor { 0%,100% { transform: translate(0,0); } 25% { transform: translate(.4px,-.3px); } 50% { transform: translate(-.5px,.2px); } 75% { transform: translate(.3px,.4px); } }
+
+.rd { display: inline-block; background: var(--phos); color: var(--phos); user-select: none; line-height: 1.1; padding: 0 2px; vertical-align: baseline; border-radius: 0; }
+.corrupt { color: var(--red); letter-spacing: .02em; }
+.vid {
+  margin: 4px 0 20px; border: 1px solid var(--line); background: repeating-linear-gradient(135deg, #0a0e0f 0 8px, #0d1415 8px 16px);
+  padding: 22px 16px; text-align: center; font-size: 12.5px; color: var(--dim); letter-spacing: .1em;
+}
+.vid b { display: block; color: var(--red); letter-spacing: .24em; margin-bottom: 4px; font-weight: 600; }
+
+.sysmsg {
+  margin: 28px 0; padding: 10px 14px; border: 1px dashed var(--amber); color: var(--amber);
+  font-size: 12.5px; letter-spacing: .06em; background: rgba(217,165,63,.05);
+}
+.sysmsg.bad { border-color: var(--red); color: var(--red); background: rgba(229,54,31,.06); }
+.sysmsg code { font: inherit; color: var(--phos-hi); }
+
+.dir { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 68ch; }
+.dir li { padding-left: 2.2ch; text-indent: -2.2ch; font-size: 13px; color: var(--phos); }
+.dir li::before { content: "» "; color: var(--red); }
+
+.tablewrap { overflow-x: auto; margin: 0 0 22px; border: 1px solid var(--line); }
+table.proj { border-collapse: collapse; width: 100%; font-size: 12.5px; min-width: 460px; }
+table.proj th, table.proj td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.proj th { color: var(--dim); font-weight: 500; letter-spacing: .12em; background: var(--panel); }
+table.proj tr:last-child td { border-bottom: none; }
+.tag { font-family: var(--display); font-weight: 700; letter-spacing: .12em; font-size: 11.5px; }
+.tag.r { color: var(--red); } .tag.a { color: var(--amber); } .tag.g { color: #8fc98a; }
+
+.end { margin-top: 56px; border-top: 2px solid var(--red); padding-top: 18px; display: grid; gap: 10px; font-size: 12.5px; color: var(--dim); }
+.end .big { font-family: var(--display); font-weight: 700; letter-spacing: .22em; color: var(--red); font-size: 14px; }
+.fragment { margin-top: 10px; color: var(--dim); font-size: 12px; word-break: break-word; }
+.fragment em { font-style: normal; color: var(--phos); }
+
+#statusbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  background: #070b0c; border-top: 1px solid var(--red-deep);
+  padding: 7px max(16px, env(safe-area-inset-right, 0px)) calc(7px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  display: none; justify-content: space-between; gap: 6px 18px; flex-wrap: wrap;
+  font-size: 11px; letter-spacing: .1em; color: var(--dim);
+}
+#statusbar b { color: var(--amber); font-weight: 500; }
+#statusbar .live { color: var(--red); }
+#statusbar .live::before { content: "● "; animation: flick 1.7s steps(1) infinite; }
+
+.glt { text-shadow: 2px 0 var(--red), -2px 0 #7fd0c8; transform: translateX(2px); }
+
+@media (max-width: 480px) {
+  dl.meta { grid-template-columns: 1fr; gap: 0; }
+  dl.meta dt { margin-top: 8px; font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tremor, .meter i.f, #statusbar .live::before, .shake { animation: none; }
+  .meter i.f { opacity: 1; }
+  .glitch.on::before, .glitch.on::after { animation: none; }
+}
+</style>
+
+<main>
+<!-- GATE -->
+<section id="gate" aria-labelledby="gate-title">
+  <div class="gate-box" id="gatebox">
+    <div class="gate-bar"><span>RESTRICTED ACCESS</span><span>OMEGA CLEARANCE REQUIRED</span></div>
+    <h1 class="gate-title" id="gate-title">SECURE DOSSIER TERMINAL</h1>
+    <p class="gate-sub">File PB-1128-&Omega; // Author-locked. Unauthorised access is a federal offence under the Containment Secrecy Act.</p>
+    <form id="gate-form" autocomplete="off">
+      <label class="prompt" for="pw">&gt; ENTER PASSPHRASE</label>
+      <div class="field">
+        <input id="pw" type="password" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="gate-msg" autofocus>
+        <button type="submit">AUTHENTICATE</button>
+      </div>
+      <p id="gate-msg" role="status" aria-live="polite"></p>
+    </form>
+    <div class="gate-meta">
+      <span>FILE OWNER: <b>GREEN, J.</b></span>
+      <span>LAST VALID LOGIN: <b>NOT UPDATED</b></span>
+    </div>
+  </div>
+</section>
+
+<!-- BOOT -->
+<section id="boot" aria-live="polite"></section>
+
+<!-- DOCUMENT -->
+<article id="doc">
+  <div class="topbanner">TOP SECRET // OMEGA // NOFORN // DO NOT DISTRIBUTE</div>
+
+  <header class="head">
+    <p class="agency">CONTAINMENT &amp; ANOMALOUS PHENOMENA DIRECTORATE // SITE VANTA-9 // EMERGENCY ASSESSMENT</p>
+    <h1 class="title glitch" id="title" data-text="The Patapim Breach">The Patapim Breach<span class="sub">Emergency scientific assessment</span></h1>
+    <div class="stamps" aria-hidden="true">
+      <span class="stamp">Top Secret</span>
+      <span class="stamp">Classified</span>
+      <span class="stamp b">Do not distribute</span>
+    </div>
+
+    <dl class="meta">
+      <dt>AUTHOR</dt><dd>JENSON GREEN</dd>
+      <dt>POSITION</dt><dd>LEAD PORTAL RESEARCH SCIENTIST</dd>
+      <dt>CLEARANCE</dt><dd>OMEGA</dd>
+      <dt>DOCUMENT STATUS</dt><dd class="hot">CLASSIFIED</dd>
+      <dt>INCIDENT</dt><dd>PATAPIM BREACH</dd>
+      <dt>INCIDENT NO.</dt><dd>PB-1128-&Omega;</dd>
+      <dt>FILED</dt><dd>01 DEC 2026 // 23:47Z</dd>
+      <dt>DISTRIBUTION</dt><dd>DIRECTOR ONLY // <span class="rd">XXXXXXXXXXXX</span></dd>
+    </dl>
+
+    <div class="threat" role="group" aria-label="Threat classification">
+      <div class="row"><span>THREAT CLASS: <b>ESCHATON-3 (ESCALATING)</b></span><span>BREACH STAGE: <b>4 OF 5</b></span></div>
+      <div class="meter" aria-hidden="true"><i class="l"></i><i class="l"></i><i class="l"></i><i class="l"></i><i class="f"></i></div>
+    </div>
+  </header>
+
+  <!-- 1 -->
+  <section class="sec">
+    <p class="sec-label">SECTION 1</p>
+    <h2>Observations</h2>
+    <p class="p"><span class="c">T</span>he Brr Brr Patapim aperture was catalogued by this office eleven years ago as a stable, sealed anomaly with no measurable output across any monitored band, and I begin there because every conclusion in this report depends on how quiet it used to be. <span class="c">E</span>very instrument at Site VANTA-9 now reports the same finding, that the seal is no longer holding and that the decay does not fit any natural model I can construct.</p>
+    <p class="p"><span class="c">L</span>ocal seismic, thermal and acoustic baselines began shifting weeks ago in a pattern I first dismissed as sensor drift, though the deviation is directional and steepens every day. <span class="c">L</span>ateral disturbances have since been confirmed in at least fourteen jurisdictions, none within a thousand kilometres of the site, and together they trace a perimeter whose centre I would rather not name.</p>
+  </section>
+
+  <div class="sysmsg" role="note">[SYSTEM] 26 CHARACTERS IN THIS DOCUMENT CARRY AUTHOR MARKUP // PURPOSE: <code>UNRESOLVED</code></div>
+
+  <!-- 2 -->
+  <section class="sec">
+    <p class="sec-label">SECTION 2</p>
+    <h2>Containment history</h2>
+    <p class="p"><span class="c">T</span>he seal itself predates this programme and is documented in no archive available to me, and the only name ever attached to it, <span class="rd">XXXXXXXXXXXXXXXX</span>, was struck from the record before my appointment.</p>
+    <p class="p"><span class="c">H</span>ow the aperture was originally closed remains unknown, because the inscription layer carries a frequency signature that this laboratory has never reproduced in six years of trying, and I have begun to suspect the seal was built to keep something <span class="rd">XXXXXXX</span>.</p>
+    <p class="p"><span class="c">E</span>leven years of observation produced one reliable behaviour, which is that the aperture dims whenever a steady percussive sequence is played near the site, and I did not understand then how much that would matter.</p>
+
+    <div class="tablewrap">
+      <table class="proj">
+        <thead><tr><th>PROJECTION</th><th>BASIS</th><th>STATUS</th></tr></thead>
+        <tbody>
+          <tr><td>Contents of the underworld</td><td>No direct data</td><td><span class="tag r">UNKNOWN</span></td></tr>
+          <tr><td>Origin of the seal</td><td>Struck from record</td><td><span class="tag r">UNKNOWN</span></td></tr>
+          <tr><td>Aperture at full extent</td><td><span class="rd">XXXXXXXXXXXXXXX</span></td><td><span class="tag a">WITHHELD</span></td></tr>
+          <tr><td>Time to Stage 5</td><td>Curve extrapolation</td><td><span class="tag a">~30 DAYS</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="sysmsg" role="note">[SYSTEM] ARCHIVE INTEGRITY CHECK: 1 SEGMENT OF THIS DOCUMENT WAS MODIFIED AFTER LAST AUTHOR SAVE // SOURCE TERMINAL: <code>UNRESOLVED</code></div>
+
+  <!-- 3 -->
+  <section class="sec">
+    <p class="sec-label">SECTION 3</p>
+    <h2>Breach chronology</h2>
+
+    <div class="entry"><div class="ts"><span>28 NOV 2026 // 03:12Z</span><span>LOG ENTRY 01</span></div>
+      <p class="p"><span class="c">T</span>he first containment ring failed at 03:12 local time without any mechanical fault, every bolt and weld intact, as though the ring had simply stopped being a barrier.</p></div>
+
+    <div class="entry"><div class="ts"><span>28 NOV 2026 // 04:40Z</span><span>LOG ENTRY 02</span></div>
+      <p class="p"><span class="c">R</span>ecorded audio from the aperture is no longer noise but a repeating phrase with the cadence of speech, and linguistics has been told it is a calibration artefact when it is not.</p></div>
+
+    <div class="entry"><div class="ts"><span>28 NOV 2026 // 06:05Z</span><span>LOG ENTRY 03</span></div>
+      <p class="p"><span class="c">A</span>t 06:05 a single entity crossed the threshold and has not been contained; Field Unit 4 stopped transmitting seconds after reporting it, and I have designated the thing PATAPIM-1.</p></div>
+
+    <div class="entry"><div class="ts"><span>28 NOV 2026 // 09:30Z</span><span>LOG ENTRY 04</span></div>
+      <p class="p"><span class="c">V</span>isual capture recovered from the Unit 4 helmet camera runs eleven seconds before it corrupts, and I have viewed it once and asked that no one else ever do so.</p>
+      <div class="vid" role="img" aria-label="Video attachment withheld, frame data corrupted"><b>ATTACHMENT WITHHELD</b>&#9619;&#9618;&#9617;&#9619;&#9619;&#9618; FRAME DATA CORRUPTED &#9619;&#9618;&#9617;&#9619;&#9618;&#9617;<br>DURATION 00:00:11 // <span class="corrupt">T&#822;H&#822;E&#822; &#822;S&#822;H&#822;A&#822;P&#822;E&#822; &#822;W&#822;A&#822;L&#822;K&#822;S&#822;</span></div></div>
+
+    <div class="entry"><div class="ts"><span>28 NOV 2026 // 13:18Z</span><span>LOG ENTRY 05</span></div>
+      <p class="p"><span class="c">E</span>vidence now favours a pressure event rather than a door opening, with something pushing from the far side while the seal yields one layer at a time to a presence far larger than PATAPIM-1.</p></div>
+
+    <div class="u2">
+    <div class="entry"><div class="ts"><span>28 NOV 2026 // 17:44Z</span><span>LOG ENTRY 06</span></div>
+      <p class="p"><span class="c">L</span>osses at the site stand at nine personnel missing, none recovered, and I have written nine letters that I cannot send because I cannot explain what happened in words a family could believe.</p></div>
+
+    <div class="entry"><div class="ts"><span>29 NOV 2026 // 22:09Z</span><span>LOG ENTRY 07</span></div>
+      <p class="p"><span class="c">L</span>ocal authorities in three countries have reported rhythmic knocking after dark, three beats and a rest, matching our acoustic data from the aperture exactly, and I have told no one that I recognised it the moment I heard it.</p></div>
+    </div>
+
+    <div class="u3">
+    <div class="entry"><div class="ts"><span>30 NOV 2026 // 01:51Z</span><span>LOG ENTRY 08</span></div>
+      <p class="p"><span class="c">E</span>very attempt to reseal the aperture has produced the same result, a deeper opening, so we are not closing it but feeding it, and I have ordered all further attempts stopped.</p></div>
+    </div>
+
+    <div class="u4">
+    <div class="entry"><div class="ts"><span>01 DEC 2026 // 05:27Z</span><span>LOG ENTRY 09</span></div>
+      <p class="p"><span class="c">R</span>eplies from command stopped at 03:00 and I no longer trust that this channel is mine alone, so I am writing as though the next reader is not the Director.</p></div>
+    </div>
+  </section>
+
+  <div class="sysmsg bad" role="note">[SYSTEM] AUDIO SENSOR, ROOM 2 (AUTHOR OFFICE): PERIODIC SIGNAL DETECTED // 3 BEATS / 1 REST / REPEATING // SOURCE: <code>WALL CAVITY, NORTH</code></div>
+
+  <!-- 4 -->
+  <section class="sec">
+    <p class="sec-label">SECTION 4</p>
+    <h2>Assessment and recommendation</h2>
+
+    <p class="p"><span class="c">A</span>sset designation TUNG TUNG TUNG SAHUR is the only entity in any file I hold that has ever suppressed the aperture, and I treat him as our single emergency asset.</p>
+    <p class="p"><span class="c">P</span>erformance data from three recorded engagements show Tung neutralising breach-class creatures at will with no measurable degradation, and two of those engagements sit in an archive this directorate was told did not exist.</p>
+    <p class="p"><span class="c">O</span>ver four hundred simulated engagements against the source signature, Tung does not prevail once, and no tactical adjustment I have modelled changes that outcome.</p>
+    <p class="p"><span class="c">C</span>onclusion: Tung must be upgraded before the aperture reaches its final stage, which I estimate falls inside thirty days, and I know only that this cannot be done by this directorate.</p>
+
+    <ul class="dir" aria-label="Recommended directives">
+      <li>PRIORITY 1: DO NOT APPROACH THE SEAL OR ATTEMPT A NINTH RESEAL</li>
+      <li>PRIORITY 2: PRESERVE AND PROTECT ASSET TUNG TUNG TUNG SAHUR // DO NOT CONTACT WITHOUT CAUSE</li>
+      <li>PRIORITY 3: LOCATE <span class="rd">XXXXXXXXXXXXXXXX</span></li>
+    </ul>
+
+    <p class="p" style="margin-top:28px"><span class="c">A</span>n unidentified individual, designated the Traveller, appears repeatedly in the aperture's residual data, always adjacent to Tung's signature, in entries that pre-date my appointment and that I did not go looking for.</p>
+    <p class="p"><span class="c">L</span>acking any identity, location or affiliation for the Traveller, I can report only what the data insists, that Tung's profile changes in their presence and in no one else's, which makes them the one variable that moves the outcome.</p>
+
+    <div class="u3">
+    <p class="p"><span class="c">Y</span>ou will ask how I came to know this, and I cannot answer in writing, because I have said more here than I was ever cleared to say and left out more than I have said.</p>
+    <p class="p"><span class="c">P</span>arts of this file have been redacted by me and not by command, and I would rather you learned the rest from the Traveller than from my hand, which I no longer trust.</p>
+    </div>
+
+    <div class="u4 tremor">
+    <p class="p"><span class="c">S</span>omething is at the laboratory door, which is locked from the inside, and I can hear it counting.</p>
+    <p class="p"><span class="c">E</span>nd of file, and do not send anyone to Site VANTA-9, because the rhythm has reached the building.</p>
+    </div>
+  </section>
+
+  <footer class="end">
+    <div class="big">END OF DOCUMENT // PB-1128-&Omega;</div>
+    <div>CLASSIFICATION: TOP SECRET // OMEGA. UNAUTHORISED COPYING, FORWARDING OR DISCLOSURE WILL BE PROSECUTED</div>
+    <div class="sysmsg bad" style="margin:6px 0 0">[SYSTEM] AUTHOR LINK <span id="authorstate">ACTIVE</span> // NO REPLY FROM <code>GREEN, J.</code></div>
+    <div class="fragment">AUTOSAVE FRAGMENT 0x7F (PARTIAL, AUTHOR MARGIN): &hellip;<span class="corrupt">i&#822;f&#822;</span> they cannot read the words, <em>let them read the marked letters, in order, from the first sentence to the last</em> &hellip; the Traveller must be told before &#9619;&#9619;&#9619;&#9618;&#9617;</div>
+  </footer>
+</article>
+</main>
+
+<div id="statusbar" role="status">
+  <span class="live">SITE VANTA-9 // LIVE</span>
+  <span>AUTHOR LAST INPUT: <b id="idle">00:14:09</b> AGO</span>
+  <span>CLEARANCE: <b>OMEGA</b></span>
+</div>
+
+<script>
+(function () {
+  var gate = document.getElementById("gate");
+  var form = document.getElementById("gate-form");
+  var input = document.getElementById("pw");
+  var msg = document.getElementById("gate-msg");
+  var box = document.getElementById("gatebox");
+  var boot = document.getElementById("boot");
+  var doc = document.getElementById("doc");
+  var bar = document.getElementById("statusbar");
+  var title = document.getElementById("title");
+  var idleEl = document.getElementById("idle");
+  var stateEl = document.getElementById("authorstate");
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var attempts = 0;
+  var gen = 0;          // bumped on every reset so old timers stop themselves
+  var intervals = [];
+
+  var denials = [
+    "ACCESS DENIED. ATTEMPT 1 OF 3 LOGGED.",
+    "ACCESS DENIED. ATTEMPT 2 OF 3. SECURITY NOTIFIED.",
+    "ACCESS DENIED. TERMINAL FLAGGED. NOTE: ACCOUNT OWNER GREEN, J. HAS NOT RESPONDED TO ANY ALERT SINCE 23:47Z."
+  ];
+
+  var lines = [
+    ["AUTHENTICATING OPERATOR ........ ", "ok", "OK"],
+    ["VERIFYING CLEARANCE LEVEL ....... ", "ok", "OMEGA"],
+    ["LOCATING DOSSIER PB-1128-Ω ....... ", "ok", "FOUND"],
+    ["CHECKING ARCHIVE INTEGRITY ...... ", "warn", "1 SEGMENT MODIFIED"],
+    ["CONFIRMING AUTHOR STATUS ........ ", "bad", "NO RESPONSE"],
+    ["WARNING: THIS DOCUMENT CONCERNS AN ACTIVE WORLD-LEVEL INCIDENT.", "warn", ""],
+    ["DECRYPTING ...", "ok", ""]
+  ];
+
+  /* Every open starts here: locked gate, empty field, nothing carried over. */
+  function reset() {
+    gen++;
+    intervals.forEach(clearInterval);
+    intervals = [];
+    attempts = 0;
+    boot.innerHTML = "";
+    boot.style.display = "";
+    doc.style.display = "";
+    bar.style.display = "";
+    gate.style.display = "";
+    msg.textContent = "";
+    msg.style.color = "";
+    input.value = "";
+    idleEl.textContent = "00:14:09";
+    stateEl.textContent = "ACTIVE";
+    title.classList.remove("on");
+    box.classList.remove("shake");
+    window.scrollTo(0, 0);
+    try { input.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  window.addEventListener("pageshow", function (e) { if (e.persisted) reset(); });
+  /* Leaving the page in any way (closing, switching app or tab, locking the phone) locks it again. */
+  window.addEventListener("pagehide", reset);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") reset(); });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = input.value.trim().toLowerCase();
+    if (v === "jg2627ttt") { msg.style.color = "#8fc98a"; msg.textContent = "PASSPHRASE ACCEPTED."; startBoot(); return; }
+    attempts++;
+    msg.style.color = "";
+    msg.textContent = denials[Math.min(attempts, 3) - 1];
+    input.value = "";
+    box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+    input.focus();
+  });
+
+  function startBoot() {
+    var my = gen;
+    gate.style.display = "none";
+    boot.style.display = "block";
+    var i = 0;
+    (function next() {
+      if (my !== gen) return;
+      if (i >= lines.length) { setTimeout(function () { if (my === gen) reveal(); }, reduced ? 100 : 700); return; }
+      var l = lines[i++];
+      var p = document.createElement("p");
+      p.appendChild(document.createTextNode(l[0]));
+      if (l[2]) { var s = document.createElement("span"); s.className = l[1]; s.textContent = l[2]; p.appendChild(s); }
+      else { p.className = l[1]; }
+      boot.appendChild(p);
+      setTimeout(next, reduced ? 40 : 380);
+    })();
+  }
+
+  function reveal() {
+    boot.style.display = "none";
+    doc.style.display = "block";
+    bar.style.display = "flex";
+    window.scrollTo(0, 0);
+    startIdle();
+    if (!reduced) startGlitches();
+  }
+
+  function startIdle() {
+    var t = 14 * 60 + 9;
+    intervals.push(setInterval(function () {
+      t++;
+      var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+      idleEl.textContent = (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+    }, 1000));
+    var states = ["ACTIVE", "ACTIVE", "ACTIVE", "ACTIVE", "ACTIVE ?", "UNRESPONSIVE"];
+    var k = 0;
+    intervals.push(setInterval(function () { k = (k + 1) % states.length; stateEl.textContent = states[k]; }, 3500));
+  }
+
+  function startGlitches() {
+    var my = gen;
+    var paras = Array.prototype.slice.call(document.querySelectorAll("p.p"));
+    function titleGlitch() {
+      if (my !== gen) return;
+      title.classList.remove("on"); void title.offsetWidth; title.classList.add("on");
+      setTimeout(titleGlitch, 4000 + Math.random() * 6000);
+    }
+    setTimeout(titleGlitch, 1500);
+    function paraGlitch() {
+      if (my !== gen) return;
+      var p = paras[Math.floor(Math.random() * paras.length)];
+      p.classList.add("glt");
+      setTimeout(function () { p.classList.remove("glt"); }, 110);
+      setTimeout(paraGlitch, 2500 + Math.random() * 5000);
+    }
+    setTimeout(paraGlitch, 3000);
+  }
+
+  reset();
+})();
+</script>
